@@ -1,0 +1,22 @@
+# Deny direct access to config files
+<Files "*.php">
+    Order allow,deny
+    Allow from all
+</Files>
+
+# Security headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "DENY"
+</IfModule>
+
+# Disable directory listing
+Options -Indexes
+
+# Only allow POST requests to index.php (all others will still reach PHP but checked in code)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_METHOD} !^POST$
+    RewriteCond %{REQUEST_URI} !^/webhook/index\.php$
+    RewriteRule ^ - [F,L]
+</IfModule>

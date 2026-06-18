@@ -1,0 +1,144 @@
+zabbix_export:
+  version: '6.0'
+  date: '2026-06-18T00:00:00Z'
+  media_types:
+    - name: 'Notreve WhatsApp'
+      type: WEBHOOK
+      description: |
+        Plugin de integração Zabbix → WhatsApp via API Notreve.
+        Envie alertas, recoveries e updates diretamente para números individuais ou grupos de WhatsApp.
+
+        Documentação: https://github.com/notrevetecnologia/notreve-whatsapp-plugin-zabbix
+      parameters:
+        - name: api_url
+          value: 'https://sua-api.notreve.com.br'
+        - name: api_token
+          value: 'SEU_TOKEN_AQUI'
+        - name: phone
+          value: '{ALERT.SENDTO}'
+        - name: subject
+          value: '{ALERT.SUBJECT}'
+        - name: message
+          value: '{ALERT.MESSAGE}'
+        - name: host
+          value: '{HOST.NAME}'
+        - name: ip
+          value: '{HOST.IP}'
+        - name: groups
+          value: '{HOST.GROUPS}'
+        - name: trigger
+          value: '{TRIGGER.NAME}'
+        - name: severity
+          value: '{TRIGGER.SEVERITY}'
+        - name: status
+          value: '{TRIGGER.STATUS}'
+        - name: value
+          value: '{ITEM.VALUE}'
+        - name: date
+          value: '{DATE}'
+        - name: time
+          value: '{TIME}'
+        - name: eventid
+          value: '{EVENT.ID}'
+        - name: duration
+          value: '{EVENT.DURATION}'
+        - name: user
+          value: '{USER.FULLNAME}'
+        - name: update_message
+          value: '{EVENT.UPDATE.MESSAGE}'
+      script: |
+        var params = JSON.parse(value);
+
+        var req = new HttpRequest();
+        req.addHeader('Content-Type: application/json');
+
+        var webhookUrl = params.api_url + '/webhook';
+
+        var payload = JSON.stringify({
+            phone:          params.phone,
+            subject:        params.subject,
+            message:        params.message,
+            host:           params.host,
+            ip:             params.ip,
+            groups:         params.groups,
+            trigger:        params.trigger,
+            severity:       params.severity,
+            status:         params.status,
+            value:          params.value,
+            date:           params.date,
+            time:           params.time,
+            eventid:        params.eventid,
+            duration:       params.duration,
+            user:           params.user,
+            update_message: params.update_message
+        });
+
+        var response = req.post(webhookUrl, payload);
+        var statusCode = req.getStatus();
+
+        if (statusCode !== 200) {
+            throw 'Webhook returned HTTP ' + statusCode + ': ' + response;
+        }
+
+        return 'OK';
+      message_templates:
+        - event_source: TRIGGERS
+          operation_mode: PROBLEM
+          subject: 'PROBLEM: {TRIGGER.NAME}'
+          message: |
+            {
+              "phone":          "{ALERT.SENDTO}",
+              "status":         "{TRIGGER.STATUS}",
+              "host":           "{HOST.NAME}",
+              "ip":             "{HOST.IP}",
+              "groups":         "{HOST.GROUPS}",
+              "trigger":        "{TRIGGER.NAME}",
+              "severity":       "{TRIGGER.SEVERITY}",
+              "value":          "{ITEM.VALUE}",
+              "date":           "{DATE}",
+              "time":           "{TIME}",
+              "eventid":        "{EVENT.ID}",
+              "duration":       "",
+              "user":           "",
+              "update_message": ""
+            }
+        - event_source: TRIGGERS
+          operation_mode: RECOVERY
+          subject: 'RESOLVED: {TRIGGER.NAME}'
+          message: |
+            {
+              "phone":          "{ALERT.SENDTO}",
+              "status":         "OK",
+              "host":           "{HOST.NAME}",
+              "ip":             "{HOST.IP}",
+              "groups":         "{HOST.GROUPS}",
+              "trigger":        "{TRIGGER.NAME}",
+              "severity":       "{TRIGGER.SEVERITY}",
+              "value":          "{ITEM.VALUE}",
+              "date":           "{DATE}",
+              "time":           "{TIME}",
+              "eventid":        "{EVENT.ID}",
+              "duration":       "{EVENT.DURATION}",
+              "user":           "",
+              "update_message": ""
+            }
+        - event_source: TRIGGERS
+          operation_mode: UPDATE
+          subject: 'UPDATE: {TRIGGER.NAME}'
+          message: |
+            {
+              "phone":          "{ALERT.SENDTO}",
+              "status":         "UPDATE",
+              "host":           "{HOST.NAME}",
+              "ip":             "{HOST.IP}",
+              "groups":         "{HOST.GROUPS}",
+              "trigger":        "{TRIGGER.NAME}",
+              "severity":       "{TRIGGER.SEVERITY}",
+              "value":          "{ITEM.VALUE}",
+              "date":           "{DATE}",
+              "time":           "{TIME}",
+              "eventid":        "{EVENT.ID}",
+              "duration":       "{EVENT.DURATION}",
+              "user":           "{USER.FULLNAME}",
+              "update_message": "{EVENT.UPDATE.MESSAGE}"
+            }
